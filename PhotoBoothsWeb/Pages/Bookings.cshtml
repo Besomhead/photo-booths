@@ -1,0 +1,219 @@
+@page
+@model PhotoBoothsWeb.Pages.BookingsModel
+@{
+    ViewData["Title"] = "Bookings";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Bookings</h1>
+    @if (!Model.IsAdmin)
+    {
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="fas fa-plus"></i> New Booking
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.SuccessMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Bookings.Any())
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 15%; white-space: nowrap;">Booth</th>
+                        <th style="width: 15%; white-space: nowrap;">User</th>
+                        <th style="width: 15%; white-space: nowrap;">Start</th>
+                        <th style="width: 15%; white-space: nowrap;">End</th>
+                        <th style="width: 10%; white-space: nowrap;">Cost</th>
+                        <th style="width: 15%; white-space: nowrap;">Status</th>
+                        <th style="width: 15%; white-space: nowrap;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var booking in Model.Bookings)
+                    {
+                        <tr>
+                            <td>@(booking.Booth?.Name ?? "N/A")</td>
+                            <td>@(booking.User != null ? $"{booking.User.FirstName} {booking.User.LastName}" : "N/A")</td>
+                            <td>@booking.StartDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@booking.EndDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>$@booking.TotalCost.ToString("F2")</td>
+                            <td>
+                                <span class="badge @(booking.Status == PhotoBoothsWeb.Enums.BookingStatus.CONFIRMED ? "bg-success" : booking.Status == PhotoBoothsWeb.Enums.BookingStatus.PENDING ? "bg-warning" : "bg-danger")">
+                                    @booking.Status
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-booking-id="@booking.BookingId"
+                                                data-status="@((int)booking.Status)"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#updateModal"
+                                                title="Update Status">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                onclick="confirmDelete(@booking.BookingId, '@(booking.Booth?.Name ?? "Unknown")')"
+                                                title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    }
+                                    else if (Model.CurrentUser?.UserId == booking.User?.UserId && booking.Status == PhotoBoothsWeb.Enums.BookingStatus.PENDING)
+                                    {
+                                        <form method="post" asp-page-handler="UpdateStatus" style="display: inline;">
+                                            <input type="hidden" name="updateRequest.BookingId" value="@booking.BookingId" />
+                                            <input type="hidden" name="updateRequest.BookingStatus" value="@((int)PhotoBoothsWeb.Enums.BookingStatus.CANCELLED)" />
+                                            <button type="submit" class="btn btn-sm btn-danger" title="Cancel Booking">
+                                                <i class="fas fa-times"></i> Cancel
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">No bookings found.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Booking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="CreateRequest.BoothId" class="form-label">Photo Booth</label>
+                        <select asp-for="CreateRequest.BoothId" class="form-select" required>
+                            <option value="">Select Photo Booth</option>
+                            @foreach (var booth in Model.PhotoBooths.Where(b => b.AvailabilityStatus == PhotoBoothsWeb.Enums.PhotoBoothAvailability.AVAILABLE))
+                            {
+                                <option value="@booth.BoothId" data-hourly-rate="@booth.HourlyRate">@booth.Name - $@booth.HourlyRate/hr</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CreateRequest.BoothId" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CreateRequest.StartDateTime" class="form-label">Start Date & Time</label>
+                        <input asp-for="CreateRequest.StartDateTime" type="datetime-local" class="form-control" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+                        <span asp-validation-for="CreateRequest.StartDateTime" class="text-danger"></span>
+                        <div class="form-text">Bookings are available between 08:00 and 22:00</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CreateRequest.EndDateTime" class="form-label">End Date & Time</label>
+                        <input asp-for="CreateRequest.EndDateTime" type="datetime-local" class="form-control" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+                        <span asp-validation-for="CreateRequest.EndDateTime" class="text-danger"></span>
+                        <div class="form-text">Bookings are available between 08:00 and 22:00</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CreateRequest.TotalCost" class="form-label">Total Cost</label>
+                        <input asp-for="CreateRequest.TotalCost" type="number" step="0.01" class="form-control" readonly />
+                        <span asp-validation-for="CreateRequest.TotalCost" class="text-danger"></span>
+                        <div class="form-text">Calculated automatically based on booth hourly rate and duration</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="UpdateStatus">
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Booking Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input name="updateRequest.BookingId" type="hidden" id="updateBookingId" />
+                    <div class="mb-3">
+                        <label for="updateRequest_BookingStatus" class="form-label">Status</label>
+                        <select name="updateRequest.BookingStatus" id="updateRequest_BookingStatus" class="form-select" asp-items="Html.GetEnumSelectList<PhotoBoothsWeb.Enums.BookingStatus>()">
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the booking for "<span id="deleteBoothName"></span>"?</p>
+                <p class="text-danger">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-page-handler="Delete" style="display: inline;">
+                    <input type="hidden" name="bookingId" id="deleteBookingId" />
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/bookings.js"></script>
+    @if (TempData["ShowCreateModal"] != null)
+    {
+        <script>
+            showCreateModalOnLoad();
+        </script>
+    }
+}

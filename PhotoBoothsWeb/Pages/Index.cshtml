@@ -1,0 +1,96 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Welcome, @Model.CurrentUser?.FirstName @Model.CurrentUser?.LastName</h1>
+            <div>
+                <span class="badge bg-primary">@string.Join(", ", Model.CurrentUser?.Roles ?? new List<string>())</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-body text-center">
+                <div class="dashboard-icon text-primary mb-3">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <h5 class="card-title">Photo Booths</h5>
+                <p class="card-text">Browse and manage photo booths</p>
+                <a href="/PhotoBooths" class="btn btn-primary">View Booths</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-body text-center">
+                <div class="dashboard-icon text-success mb-3">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <h5 class="card-title">Bookings</h5>
+                <p class="card-text">Manage your bookings</p>
+                <a href="/Bookings" class="btn btn-success">View Bookings</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-body text-center">
+                <div class="dashboard-icon text-info mb-3">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <h5 class="card-title">Locations</h5>
+                <p class="card-text">Browse available locations</p>
+                <a href="/Locations" class="btn btn-info">View Locations</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-body text-center">
+                <div class="dashboard-icon text-warning mb-3">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h5 class="card-title">Reviews</h5>
+                <p class="card-text">Read and write reviews</p>
+                <a href="/Reviews" class="btn btn-warning">View Reviews</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">User Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Email:</strong> @Model.CurrentUser?.Email</p>
+                        <p><strong>Phone:</strong> @Model.CurrentUser?.PhoneNumber</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Address:</strong> @Model.CurrentUser?.Address</p>
+                        <p><strong>User ID:</strong> @Model.CurrentUser?.UserId</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+}

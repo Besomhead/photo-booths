@@ -1,0 +1,70 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PhotoBooths</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid" style="max-width: 1400px; margin: 0 auto;">
+            <a class="navbar-brand" href="/">PhotoBooths</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="/PhotoBooths">Photo Booths</a>
+                <a class="nav-link" href="/Bookings">Bookings</a>
+                <a class="nav-link" href="/Locations">Locations</a>
+                <a class="nav-link" href="/Reviews">Reviews</a>
+            </div>
+            <div class="navbar-nav d-flex align-items-center">
+                @{
+                    var userDataJson = Context.Session.GetString("UserData");
+                    var isLoggedIn = !string.IsNullOrEmpty(userDataJson);
+                    PhotoBoothsWeb.Models.UserDto? currentUser = null;
+                    
+                    if (isLoggedIn && !string.IsNullOrEmpty(userDataJson))
+                    {
+                        try
+                        {
+                            currentUser = System.Text.Json.JsonSerializer.Deserialize<PhotoBoothsWeb.Models.UserDto>(userDataJson);
+                        }
+                        catch
+                        {
+                            isLoggedIn = false;
+                        }
+                    }
+                }
+                @if (isLoggedIn && currentUser != null)
+                {
+                    <span class="navbar-text me-3">Welcome, @currentUser.FirstName</span>
+                    <a class="btn btn-outline-light btn-sm" href="/Logout">Logout</a>
+                }
+                else
+                {
+                    <a class="btn btn-outline-light btn-sm" href="/Login">Login</a>
+                }
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid mt-4" style="max-width: 1400px;">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container-fluid" style="max-width: 1400px; margin: 0 auto;">
+            &copy; 2026 - PhotoBooths - <a asp-area="" asp-page="/Privacy">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

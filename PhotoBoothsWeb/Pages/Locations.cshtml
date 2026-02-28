@@ -1,0 +1,238 @@
+@page
+@model PhotoBoothsWeb.Pages.LocationsModel
+@{
+    ViewData["Title"] = "Locations";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Locations</h1>
+    @if (Model.IsAdmin)
+    {
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="fas fa-plus"></i> Add Location
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.SuccessMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Locations.Any())
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 15%; white-space: nowrap;">Name</th>
+                        <th style="width: 25%;">Address</th>
+                        <th style="width: 15%; white-space: nowrap;">City</th>
+                        <th style="width: 10%; white-space: nowrap;">State</th>
+                        <th style="width: 10%; white-space: nowrap;">Zip Code</th>
+                        <th style="width: 10%; white-space: nowrap;">Booths</th>
+                        @if (Model.IsAdmin)
+                        {
+                            <th style="width: 15%; white-space: nowrap;">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var location in Model.Locations)
+                    {
+                        <tr>
+                            <td>@location.Name</td>
+                            <td>@location.Address</td>
+                            <td>@location.City</td>
+                            <td>@location.State</td>
+                            <td>@location.ZipCode</td>
+                            <td>@location.BoothCount</td>
+                            @if (Model.IsAdmin)
+                            {
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                data-location-id="@location.LocationId"
+                                                data-name="@location.Name"
+                                                data-address="@location.Address"
+                                                data-city="@location.City"
+                                                data-state="@location.State"
+                                                data-zipcode="@location.ZipCode"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#updateModal"
+                                                title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" 
+                                                onclick="confirmDelete(@location.LocationId, '@location.Name')"
+                                                title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">No locations found.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.IsAdmin)
+{
+    <!-- Create Modal -->
+    <div class="modal fade" id="createModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" asp-page-handler="Create">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add New Location</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <div class="mb-3">
+                            <label asp-for="CreateRequest.Name" class="form-label">Name</label>
+                            <input asp-for="CreateRequest.Name" class="form-control" />
+                            <span asp-validation-for="CreateRequest.Name" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CreateRequest.Address" class="form-label">Address</label>
+                            <input asp-for="CreateRequest.Address" class="form-control" />
+                            <span asp-validation-for="CreateRequest.Address" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CreateRequest.City" class="form-label">City</label>
+                            <input asp-for="CreateRequest.City" class="form-control" />
+                            <span asp-validation-for="CreateRequest.City" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CreateRequest.State" class="form-label">State</label>
+                            <input asp-for="CreateRequest.State" class="form-control" />
+                            <span asp-validation-for="CreateRequest.State" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="CreateRequest.ZipCode" class="form-label">Zip Code</label>
+                            <input asp-for="CreateRequest.ZipCode" class="form-control" />
+                            <span asp-validation-for="CreateRequest.ZipCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Location</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Modal -->
+    <div class="modal fade" id="updateModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" asp-page-handler="Update">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Update Location</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <input asp-for="UpdateRequest.LocationId" type="hidden" />
+                        <div class="mb-3">
+                            <label asp-for="UpdateRequest.Name" class="form-label">Name</label>
+                            <input asp-for="UpdateRequest.Name" class="form-control" />
+                            <span asp-validation-for="UpdateRequest.Name" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="UpdateRequest.Address" class="form-label">Address</label>
+                            <input asp-for="UpdateRequest.Address" class="form-control" />
+                            <span asp-validation-for="UpdateRequest.Address" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="UpdateRequest.City" class="form-label">City</label>
+                            <input asp-for="UpdateRequest.City" class="form-control" />
+                            <span asp-validation-for="UpdateRequest.City" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="UpdateRequest.State" class="form-label">State</label>
+                            <input asp-for="UpdateRequest.State" class="form-control" />
+                            <span asp-validation-for="UpdateRequest.State" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="UpdateRequest.ZipCode" class="form-label">Zip Code</label>
+                            <input asp-for="UpdateRequest.ZipCode" class="form-control" />
+                            <span asp-validation-for="UpdateRequest.ZipCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the location "<span id="deleteLocationName"></span>"?</p>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" asp-page-handler="Delete" style="display: inline;">
+                        <input type="hidden" name="locationId" id="deleteLocationId" />
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/locations.js"></script>
+    @if (TempData["ShowCreateModal"] != null)
+    {
+        <script>
+            showCreateModalOnLoad();
+        </script>
+    }
+    @if (TempData["ShowUpdateModal"] != null)
+    {
+        <script>
+            showUpdateModalOnLoad(@TempData["ShowUpdateModal"]);
+        </script>
+    }
+}
